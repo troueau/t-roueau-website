@@ -13,20 +13,11 @@
       ]
     },
     {
-      "source": "/(.*)\\.(ico|png|svg|webp|jpg|jpeg|gif|woff2|woff)",
+      "source": "/(.*)\\.(ico|png|svg|webp|jpg|jpeg|gif|woff2|woff|mp4)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400"
-        }
-      ]
-    },
-    {
-      "source": "/photos.json",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
         }
       ]
     },

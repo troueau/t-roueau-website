@@ -1,16 +1,27 @@
-import { useState, ReactNode } from "react";
+import { useEffect, useState, ReactNode } from "react";
 import { Language, TranslationKey, translations } from "../lib/i18n";
 import { LanguageContext } from "./languageContext";
 
 export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   const [language, setLanguage] = useState<Language>(() => {
-    return (localStorage.getItem("lang") as Language) ?? "fr";
+    try {
+      return localStorage.getItem("lang") === "en" ? "en" : "fr";
+    } catch {
+      return "fr";
+    }
   });
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const toggleLanguage = () => {
     setLanguage((prev) => {
       const next = prev === "en" ? "fr" : "en";
-      localStorage.setItem("lang", next);
+      try {
+        localStorage.setItem("lang", next);
+      } catch {
+        return next;
+      }
       return next;
     });
   };

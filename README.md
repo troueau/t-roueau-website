@@ -1,3 +1,8 @@
-# Tom Rousseau Website
+# tomrousseau.com
 
-This is the source code for my personal website, [tomrousseau.com](https://tomrousseau.com). It is built using [Vite](https://vitejs.dev/) and [React](https://reactjs.org/), and styled with [Tailwind CSS](https://tailwindcss.com/).
+Personal website of Tom Rousseau. Built with Vite, React and Tailwind CSS.
+
+```sh
+npm install
+npm run dev
+```

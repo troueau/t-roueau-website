@@ -26,8 +26,6 @@ dist-ssr
 # Environment variables
 .env
 
-# Generated at build time
-public/photos.json
-
 # AI
 .claude
+*.tsbuildinfo

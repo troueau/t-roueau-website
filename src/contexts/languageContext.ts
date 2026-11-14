@@ -1,8 +1,8 @@
 import { createContext } from "react";
-import { TranslationKey } from "../lib/i18n";
+import type { Language, TranslationKey } from "../lib/i18n";
 
 export type LanguageContextType = {
-  language: "en" | "fr";
+  language: Language;
   toggleLanguage: () => void;
   t: (key: TranslationKey) => string;
 };

@@ -4,102 +4,13 @@
 
 @layer base {
   :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 95%;
-
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 95%;
-
-    --popover: 0 0% 7%;
-    --popover-foreground: 0 0% 95%;
-
-    --primary: 220 70% 62%;
-    --primary-foreground: 0 0% 4%;
-
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 85%;
-
-    --muted: 0 0% 10%;
-    --muted-foreground: 0 0% 55%;
-
-    --accent: 220 40% 18%;
-    --accent-foreground: 220 70% 78%;
-
-    --destructive: 0 62.8% 50%;
-    --destructive-foreground: 0 0% 95%;
-
-    --border: 0 0% 14%;
-    --input: 0 0% 14%;
-    --ring: 220 70% 62%;
-
-    --radius: 0.5rem;
-
-    --sidebar-background: 0 0% 6%;
-    --sidebar-foreground: 0 0% 85%;
-    --sidebar-primary: 220 70% 62%;
-    --sidebar-primary-foreground: 0 0% 4%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 0 0% 85%;
-    --sidebar-border: 0 0% 14%;
-    --sidebar-ring: 220 70% 62%;
-
-    --font-display: "Futura", "Century Gothic", "Trebuchet MS", sans-serif;
-    --font-body: "Futura", "Century Gothic", "Trebuchet MS", sans-serif;
-
-    --shadow-glow: 0 0 40px hsl(220 70% 62% / 0.08);
-    --shadow-card: 0 4px 24px hsl(0 0% 0% / 0.4);
+    --background: 80 12% 4%;
+    --foreground: 45 32% 88%;
+    --font-body: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   }
 
-  html.light {
-    --background: 0 0% 98%;
-    --foreground: 0 0% 9%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-
-    --primary: 220 70% 50%;
-    --primary-foreground: 0 0% 98%;
-
-    --secondary: 0 0% 92%;
-    --secondary-foreground: 0 0% 20%;
-
-    --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 45%;
-
-    --accent: 220 40% 90%;
-    --accent-foreground: 220 70% 35%;
-
-    --destructive: 0 62.8% 50%;
-    --destructive-foreground: 0 0% 98%;
-
-    --border: 0 0% 86%;
-    --input: 0 0% 86%;
-    --ring: 220 70% 50%;
-
-    --sidebar-background: 0 0% 96%;
-    --sidebar-foreground: 0 0% 20%;
-    --sidebar-primary: 220 70% 50%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 0 0% 90%;
-    --sidebar-accent-foreground: 0 0% 20%;
-    --sidebar-border: 0 0% 86%;
-    --sidebar-ring: 220 70% 50%;
-
-    --shadow-glow: 0 0 40px hsl(220 70% 50% / 0.12);
-    --shadow-card: 0 4px 24px hsl(0 0% 0% / 0.08);
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  html {
-    scroll-behavior: smooth;
+  html,
+  body {
     overscroll-behavior: none;
   }
 
@@ -108,52 +19,5 @@
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overscroll-behavior: none;
-  }
-
-  *,
-  *::before,
-  *::after {
-    transition:
-      background-color 0.3s ease,
-      color 0.3s ease,
-      border-color 0.3s ease,
-      box-shadow 0.3s ease;
-  }
-
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-display);
-  }
-}
-
-@keyframes name-reveal {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@layer utilities {
-  .animate-name-reveal {
-    animation: name-reveal 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
-  }
-
-  .text-display {
-    font-family: var(--font-display);
-  }
-
-  .text-body {
-    font-family: var(--font-body);
-  }
-
-  .glow-shadow {
-    box-shadow: var(--shadow-glow);
-  }
-
-  .card-shadow {
-    box-shadow: var(--shadow-card);
   }
 }
