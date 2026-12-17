@@ -96,6 +96,7 @@ const LIGHT = [80, 12, 4];
 const BURN_MS = 2600;
 const FINE_SUB = 4;
 const GHOST_MAX = 0.4;
+const INSET_MIN_CELL = 4;
 
 export class AsciiRenderer {
   private canvas: HTMLCanvasElement;
@@ -154,9 +155,8 @@ export class AsciiRenderer {
   private inset: Inset | null = null;
   private insetStart = 0;
   private insetKey = "";
-  private insetData: Float32Array | null = null;
-  private insetLo = 0;
-  private insetRange = 1;
+  private insetArt: HTMLCanvasElement | null = null;
+  private toneColors: string[] = [];
 
   private io: IntersectionObserver;
   private ro: ResizeObserver;
@@ -223,33 +223,74 @@ export class AsciiRenderer {
     this.inset = inset;
   }
 
-  private sampleInset(w: number, h: number) {
+  private renderInset(w: number, h: number) {
     const img = this.inset!.img;
     const key = `${img.src}|${w}|${h}`;
-    if (key === this.insetKey) return this.insetData;
+    if (key === this.insetKey) return this.insetArt;
     this.insetKey = key;
-    this.insetData = null;
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const x = c.getContext("2d", { willReadFrequently: true })!;
+    this.insetArt = null;
 
-    const target = (w * this.cw) / (h * this.ch);
+    const W = w * this.cw, H = h * this.ch;
+    const gw = Math.max(INSET_MIN_CELL, Math.round(this.cw / 2));
+    const gh = Math.round((gw * this.ch) / this.cw);
+    const gc = Math.ceil(W / gw), gr = Math.ceil(H / gh);
+
+    const c = document.createElement("canvas");
+    c.width = gc;
+    c.height = gr;
+    const x = c.getContext("2d", { willReadFrequently: true })!;
+    x.imageSmoothingQuality = "high";
+    const target = W / H;
     const cWid = Math.min(img.width, img.height * target);
     const cHei = cWid / target;
+    let d: Uint8ClampedArray;
     try {
-      x.drawImage(img, (img.width - cWid) / 2, 0, cWid, cHei, 0, 0, w, h);
-      const d = x.getImageData(0, 0, w, h).data;
-      const lum = new Float32Array(w * h);
-      for (let i = 0; i < w * h; i++) lum[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255;
-      const sorted = Array.from(lum).sort((a, b) => a - b);
-      this.insetLo = sorted[Math.floor(sorted.length * 0.02)];
-      this.insetRange = Math.max(0.15, sorted[Math.floor(sorted.length * 0.98)] - this.insetLo);
-      this.insetData = lum;
+      x.drawImage(img, (img.width - cWid) / 2, 0, cWid, cHei, 0, 0, gc, gr);
+      d = x.getImageData(0, 0, gc, gr).data;
     } catch {
-      this.insetData = null;
+      return null;
     }
-    return this.insetData;
+    const lum = new Float32Array(gc * gr);
+    for (let i = 0; i < lum.length; i++) lum[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255;
+    const sorted = lum.slice().sort();
+    const lo = sorted[Math.floor(sorted.length * 0.02)];
+    const range = Math.max(0.15, sorted[Math.floor(sorted.length * 0.98)] - lo);
+
+    const nG = this.glyphs.length;
+    const atlas = document.createElement("canvas");
+    atlas.width = nG * gw;
+    atlas.height = TONES * gh;
+    const a = atlas.getContext("2d")!;
+    a.font = `500 ${(this.opts.fontSize * this.dpr * gw) / this.cw}px "IBM Plex Mono", ui-monospace, Menlo, monospace`;
+    a.textBaseline = "middle";
+    a.textAlign = "center";
+    for (let tone = 0; tone < TONES; tone++) {
+      a.fillStyle = this.toneColors[tone];
+      for (let i = 0; i < nG; i++) {
+        a.save();
+        a.beginPath();
+        a.rect(i * gw, tone * gh, gw, gh);
+        a.clip();
+        a.fillText(this.glyphs[i], i * gw + gw / 2, tone * gh + gh / 2);
+        a.restore();
+      }
+    }
+
+    const art = document.createElement("canvas");
+    art.width = W;
+    art.height = H;
+    const o = art.getContext("2d")!;
+    for (let gy = 0; gy < gr; gy++)
+      for (let gx = 0; gx < gc; gx++) {
+        const n = (lum[gy * gc + gx] - lo) / range;
+        const v = Math.pow(Math.min(1, Math.max(0, n)), this.opts.gamma);
+        const gi = Math.round(v * (nG - 1));
+        if (gi === 0) continue;
+        const tone = Math.min(TONES - 1, Math.floor(v * TONES));
+        o.drawImage(atlas, gi * gw, tone * gh, gw, gh, gx * gw, gy * gh, gw, gh);
+      }
+    this.insetArt = art;
+    return art;
   }
 
   setTitleRoot(el: HTMLElement | null, depth = 1.06) {
@@ -345,10 +386,13 @@ export class AsciiRenderer {
     const lit = readColor("--foreground", "hsl(45 32% 88%)");
     const extra = [lit, BURN.white, BURN.amber, BURN.ember, BURN.char, BURN.ghost, BURN.shade, BURN.ink];
     this.lightStyle = `hsl(${LIGHT[0]} ${LIGHT[1]}% ${LIGHT[2]}%)`;
-    for (let tone = 0; tone < TONES + extra.length; tone++) {
+    this.toneColors = Array.from({ length: TONES }, (_, tone) => {
       const t = tone / (TONES - 1);
-
-      a.fillStyle = tone >= TONES ? extra[tone - TONES] : t < 0.5 ? mixHsl(dim, mid, t * 2) : mixHsl(mid, hi, (t - 0.5) * 2);
+      return t < 0.5 ? mixHsl(dim, mid, t * 2) : mixHsl(mid, hi, (t - 0.5) * 2);
+    });
+    this.insetKey = "";
+    for (let tone = 0; tone < TONES + extra.length; tone++) {
+      a.fillStyle = tone >= TONES ? extra[tone - TONES] : this.toneColors[tone];
       for (let i = 0; i < all.length; i++) {
         a.save();
         a.beginPath();
@@ -490,14 +534,14 @@ export class AsciiRenderer {
     this.prevNow = now;
 
     let ix0 = 0, iy0 = 0, ix1 = 0, iy1 = 0, iw = 0, iprog = 0;
-    let idata: Float32Array | null = null;
+    let art: HTMLCanvasElement | null = null;
     if (this.inset && burning) {
       ix0 = Math.round(this.inset.x0 * cols);
       ix1 = Math.round(this.inset.x1 * cols);
       iy0 = Math.round(this.inset.y0 * rows);
       iy1 = Math.round(this.inset.y1 * rows);
       iw = ix1 - ix0;
-      if (iw > 2 && iy1 - iy0 > 2) idata = this.sampleInset(iw, iy1 - iy0);
+      if (iw > 2 && iy1 - iy0 > 2) art = this.renderInset(iw, iy1 - iy0);
       iprog = Math.min(1, (now - this.insetStart) / 260);
     }
 
@@ -566,15 +610,9 @@ export class AsciiRenderer {
                 }
                 ctx.drawImage(this.fatlas, g * this.fw, row * this.fh, this.fw, this.fh, x * cw + ox * sw, y * ch + oy * sh, sw, sh);
               }
-            } else if (idata && x >= ix0 && x < ix1 && y >= iy0 && y < iy1) {
+            } else if (art && x >= ix0 && x < ix1 && y >= iy0 && y < iy1) {
               if (hash(x, y) > iprog) continue;
-              let v = (idata[(y - iy0) * iw + (x - ix0)] - this.insetLo) / this.insetRange;
-              v = Math.pow(Math.min(1, Math.max(0, v)), gamma);
-              const gi = Math.round(v * (nG - 1));
-              if (gi > 0) {
-                const tone = Math.min(TONES - 1, Math.floor(v * TONES));
-                ctx.drawImage(atlas, gi * cw, tone * ch, cw, ch, x * cw, y * ch, cw, ch);
-              }
+              ctx.drawImage(art, (x - ix0) * cw, (y - iy0) * ch, cw, ch, x * cw, y * ch, cw, ch);
             } else if (ghostAlpha > 0) {
               const gv = Math.max(0, (data[(y * cols + x) * 4] / 255 - this.lo) / range);
               const g = Math.round(Math.min(1, gv) * (nG - 1));
@@ -637,7 +675,7 @@ export class AsciiRenderer {
         ctx.drawImage(atlas, gi * cw, tone * ch, cw, ch, x * cw, y * ch, cw, ch);
       }
     }
-    if (idata) {
+    if (art) {
       ctx.globalAlpha = iprog;
       ctx.strokeStyle = FRAME;
       ctx.lineWidth = this.dpr;

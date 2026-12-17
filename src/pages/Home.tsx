@@ -18,6 +18,15 @@ type Project = {
 };
 const PROJECTS: Project[] = [
   {
+    title: "REVERSE TAPES",
+    href: "https://reversetapes.fr",
+    shot: "/projects/reversetapes.webp",
+    site: "reversetapes.fr",
+    year: "2026",
+    type: "Website",
+    desc: "projects.reversetapes.long",
+  },
+  {
     title: "LA TURCANE",
     href: "https://la-turcane.fr",
     shot: CDN + "la-turcane.webp",
@@ -61,8 +70,11 @@ function useFrame() {
       return { x0, x1, y0: 0.44 - h / 2, y1: 0.44 + h / 2 };
     }
     const x0 = 0.06, x1 = 0.94;
-    const h = Math.min(0.3, ((x1 - x0) * W * 0.7) / H);
-    return { x0, x1, y0: 0.36, y1: 0.36 + h };
+    const line = W < 640 ? W * 0.091 : Math.min(H * 0.07, W * 0.044) * 1.12;
+    const y0 = Math.max(0.36, 0.1 + (PROJECTS.length * line + 14) / H);
+    const room = Math.max(0.16, 1 - y0 - 225 / H);
+    const h = Math.min(0.3, ((x1 - x0) * W * 0.7) / H, room);
+    return { x0, x1, y0, y1: y0 + h };
   };
   const [frame, setFrame] = useState(get);
   useEffect(() => {
@@ -121,6 +133,15 @@ const Home = () => {
 
   const shots = useImageSources(SHOTS);
   const [active, setActive] = useState<string | null>(null);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const showProject = (key: string | null) => {
+    setActive(key);
+    if (key) setAboutOpen(false);
+  };
+  const showAbout = (open: boolean) => {
+    setAboutOpen(open);
+    if (open) setActive(null);
+  };
 
   const [burnt, setBurnt] = useState(false);
   burntRef.current = burnt;
@@ -220,17 +241,17 @@ const Home = () => {
                 "whitespace-nowrap text-transparent selection:bg-transparent leading-[1.12] py-[1.4vw] sm:py-0 text-[5.6vw] sm:text-[min(7vh,4.4vw)] outline-none tracking-normal",
               style: { fontFamily: '"Archivo Black", "Arial Black", sans-serif' },
 
-              onMouseEnter: () => lastPointer.current !== "touch" && setActive(p.shot ?? null),
-              onMouseLeave: () => lastPointer.current !== "touch" && setActive(null),
+              onMouseEnter: () => lastPointer.current !== "touch" && showProject(p.shot ?? null),
+              onMouseLeave: () => lastPointer.current !== "touch" && showProject(null),
               onFocus: (e: React.FocusEvent) =>
-                e.currentTarget.matches(":focus-visible") && setActive(p.shot ?? null),
-              onBlur: () => lastPointer.current !== "touch" && setActive(null),
+                e.currentTarget.matches(":focus-visible") && showProject(p.shot ?? null),
+              onBlur: () => lastPointer.current !== "touch" && showProject(null),
 
               onClick: (e: React.MouseEvent) => {
                 if (!burnt) return e.preventDefault();
                 if (lastPointer.current === "touch" && p.shot && shots[p.shot] && active !== p.shot) {
                   e.preventDefault();
-                  setActive(p.shot);
+                  showProject(p.shot);
                 }
               },
             };
@@ -241,7 +262,7 @@ const Home = () => {
             );
           })}
         </nav>
-          <AboutCorner ready={burnt} />
+          <AboutCorner open={aboutOpen && burnt} onOpenChange={showAbout} />
           <button
             data-projected
             data-no-fuse
