@@ -26,6 +26,4 @@ dist-ssr
 # Environment variables
 .env
 
-# AI
-.claude
 *.tsbuildinfo
